@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}IshTop UZ{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f4f6fb; }
+    .hero-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: 20px;
+    }
+    .job-card { border: 0; border-radius: 16px; transition: transform .15s ease, box-shadow .15s ease; }
+    .job-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15, 23, 42, .08) !important; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-slate-900 shadow-sm mb-4" style="background:#0f172a;">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{% url 'job_list' %}">IshTop UZ</a>
+    <div class="d-flex align-items-center gap-2">
+      {% if user.is_authenticated %}
+        <span class="text-light small d-none d-md-inline">
+          {{ user.phone }} ({{ user.get_role_display }})
+        </span>
+        {% if user.role == "employer" or user.is_staff %}
+          <a class="btn btn-success btn-sm rounded-3" href="{% url 'job_create' %}">+ Ish yuklash</a>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button class="btn btn-outline-light btn-sm rounded-3">Chiqish</button>
+        </form>
+      {% else %}
+        <a class="btn btn-outline-light btn-sm rounded-3" href="{% url 'login' %}">Kirish</a>
+        <a class="btn btn-primary btn-sm rounded-3" href="{% url 'register' %}">Ro'yxatdan o'tish</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+<main class="container pb-5">
+  {% block content %}{% endblock %}
+</main>
+<script>
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(";").shift();
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

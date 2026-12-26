@@ -1,0 +1,55 @@
+{% extends "jobs/base.html" %}
+{% block content %}
+<div class="card shadow-sm mx-auto border-0 rounded-4" style="max-width: 560px;">
+  <div class="card-body p-4">
+    <h4 class="fw-bold mb-1">Ro'yxatdan o'tish</h4>
+    <p class="text-muted small mb-3">Telefon raqamga SMS kod yuboriladi, tasdiqlangach parol qo'yasiz.</p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Kim sifatida kirasiz?</label>
+        <select id="roleSelect" name="role" class="form-select" required>
+          {% for value, label in roles %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="employerBox" class="d-none">
+        <div class="mb-3">
+          <label class="form-label">Ish beruvchi kategoriyasi</label>
+          <select name="employer_type" class="form-select">
+            {% for value, label in employer_types %}
+              <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Korxona / Do'kon nomi (ixtiyoriy)</label>
+          <input type="text" name="company_name" class="form-control" placeholder="Masalan: Baraka Market">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Ism-familiya</label>
+        <input type="text" name="full_name" class="form-control" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Telefon raqam (login)</label>
+        <input type="text" name="phone" class="form-control" placeholder="+998901234567" required>
+      </div>
+      <button class="btn btn-primary w-100 rounded-3">SMS kod yuborish</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const roleSelect = document.getElementById("roleSelect");
+const employerBox = document.getElementById("employerBox");
+function toggleEmployer() {
+  employerBox.classList.toggle("d-none", roleSelect.value !== "employer");
+}
+roleSelect.addEventListener("change", toggleEmployer);
+toggleEmployer();
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "jobs/base.html" %}
+{% block content %}
+<div class="hero-banner p-4 p-md-5 mb-4 shadow-sm">
+  <h2 class="fw-bold mb-2">O'zbekiston bo'ylab tezkor va doimiy ishlar</h2>
+  <p class="mb-0 text-white-50">Tasdiqlangan ish beruvchilar, kundalik ishlar sanasi bilan va to'g'ridan-to'g'ri qo'ng'iroq.</p>
+</div>
+
+<form method="get" class="card border-0 rounded-4 shadow-sm card-body mb-4">
+  <div class="row g-2">
+    <div class="col-md-2">
+      <select name="job_type" class="form-select">
+        <option value="">Barcha tur</option>
+        <option value="daily" {% if filters.job_type == "daily" %}selected{% endif %}>Kundalik</option>
+        <option value="permanent" {% if filters.job_type == "permanent" %}selected{% endif %}>Doimiy</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="employer_type" class="form-select">
+        <option value="">Ish beruvchi turi</option>
+        {% for val, label in employer_types %}
+          <option value="{{ val }}" {% if filters.employer_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select id="filterRegion" name="region" class="form-select">
+        <option value="">Viloyat</option>
+        {% for r in regions %}
+          <option value="{{ r.id }}" {% if filters.region == r.id|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select id="filterDistrict" name="district" class="form-select">
+        <option value="">Tuman</option>
+        {% for d in districts %}
+          <option value="{{ d.id }}" {% if filters.district == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="category" class="form-select">
+        <option value="">Soha</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if filters.category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-primary rounded-3">Filtrlash</button>
+    </div>
+  </div>
+  <div class="row g-2 mt-2">
+    <div class="col-md-8">
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Kalit so'z yoki korxona nomi...">
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="open" {% if filters.status == "open" %}selected{% endif %}>Ochiq</option>
+        <option value="closed" {% if filters.status == "closed" %}selected{% endif %}>Yopilgan</option>
+        <option value="all" {% if filters.status == "all" %}selected{% endif %}>Hammasi</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <a href="{% url 'job_list' %}" class="btn btn-outline-secondary rounded-3">Tozalash</a>
+    </div>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for job in jobs %}
+  <div class="col-md-6">
+    <div class="card job-card shadow-sm h-100">
+      <div class="card-body d-flex flex-column p-4">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
+          <div class="d-flex gap-1">
+            <span class="badge {% if job.job_type == 'daily' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+              {{ job.get_job_type_display }}
+            </span>
+            <span class="badge bg-light text-dark border">{{ job.owner.get_employer_type_display }}</span>
+          </div>
+          <span class="badge {% if job.status == 'open' %}bg-success{% else %}bg-secondary{% endif %}">
+            {{ job.get_status_display }}
+          </span>
+        </div>
+        <h5 class="fw-bold mb-1">{{ job.title }}</h5>
+        <div class="text-muted small mb-2">
+          {% if job.owner.company_name %}<strong>{{ job.owner.company_name }}</strong> • {% endif %}
+          {{ job.region.name }}{% if job.district %}, {{ job.district.name }}{% endif %}
+          {% if job.needed_date %} • <strong>Sana: {{ job.needed_date }}</strong>{% endif %}
+        </div>
+        <div class="fw-semibold text-primary mb-2">{{ job.price_text }}</div>
+        <p class="text-secondary flex-grow-1 mb-3">{{ job.description }}</p>
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+          <small class="text-muted">Tel bosilgan: <span id="clicks-{{ job.id }}">{{ job.call_clicks }}</span></small>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-success btn-sm rounded-3" onclick="openPhone({{ job.id }})">Tel qilish</button>
+            {% if job.status == "open" and user.is_authenticated and job.owner_id == user.id or job.status == "open" and user.is_staff %}
+              <form method="post" action="{% url 'job_close' job.id %}" class="m-0">
+                {% csrf_token %}
+                <button class="btn btn-outline-secondary btn-sm rounded-3">Topildi (yopish)</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        <div id="phone-{{ job.id }}" class="mt-2 fw-bold text-primary"></div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-info rounded-4">Hozircha mos e'lon topilmadi.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const filterRegion = document.getElementById("filterRegion");
+const filterDistrict = document.getElementById("filterDistrict");
+filterRegion.addEventListener("change", async () => {
+  filterDistrict.innerHTML = '<option value="">Tuman</option>';
+  if (!filterRegion.value) return;
+  const res = await fetch(`/api/districts/${filterRegion.value}/`);
+  const data = await res.json();
+  data.districts.forEach(d => {
+    const opt = document.createElement("option");
+    opt.value = d.id;
+    opt.textContent = d.name;
+    filterDistrict.appendChild(opt);
+  });
+});
+
+async function openPhone(jobId) {
+  const res = await fetch(`/jobs/${jobId}/call/`, {
+    method: "POST",
+    headers: { "X-CSRFToken": getCookie("csrftoken") }
+  });
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById(`clicks-${jobId}`).textContent = data.call_clicks;
+    document.getElementById(`phone-${jobId}`).innerHTML = `<a href="tel:${data.phone}">${data.phone}</a>`;
+  }
+}
+</script>
+{% endblock %}

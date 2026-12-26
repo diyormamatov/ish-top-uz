@@ -1,0 +1,97 @@
+{% extends "jobs/base.html" %}
+{% block content %}
+<div class="card shadow-sm mx-auto border-0 rounded-4" style="max-width: 700px;">
+  <div class="card-body p-4">
+    <h4 class="fw-bold mb-1">Yangi ish e'lonini yuklash</h4>
+    <p class="text-muted small mb-3">Kundalik ishni bugundan boshlab eng ko'pi bilan 3–4 kun oldin yuklash mumkin.</p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">Ish nomi</label>
+        <input type="text" name="title" class="form-control" required>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label class="form-label">Ish turi</label>
+          <select id="jobTypeSelect" name="job_type" class="form-select">
+            <option value="daily">Kundalik / Vaqtinchalik</option>
+            <option value="permanent">Doimiy ish</option>
+          </select>
+        </div>
+        <div class="col-md-4" id="neededDateBox">
+          <label class="form-label">Qachonga kerak? (sana)</label>
+          <input type="date" name="needed_date" class="form-control" min="{{ today_iso }}" max="{{ max_daily_iso }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Soha</label>
+          <select name="category" class="form-select">
+            <option value="">Tanlanmagan</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Viloyat</label>
+          <select id="createRegion" name="region" class="form-select" required>
+            <option value="">Tanlang</option>
+            {% for r in regions %}
+              <option value="{{ r.id }}">{{ r.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Tuman / Shahar</label>
+          <select id="createDistrict" name="district" class="form-select">
+            <option value="">Tanlang</option>
+          </select>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Haq / Maosh</label>
+          <input type="text" name="price_text" class="form-control" placeholder="250 000 so'm / kun" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Telefon raqam</label>
+          <input type="text" name="phone" class="form-control" value="{{ user.phone }}" required>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Tavsif</label>
+        <textarea name="description" rows="4" class="form-control"></textarea>
+      </div>
+      <button class="btn btn-success px-4 rounded-3">E'lonni joylash</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const jobTypeSelect = document.getElementById("jobTypeSelect");
+const neededDateBox = document.getElementById("neededDateBox");
+function toggleDate() {
+  neededDateBox.classList.toggle("d-none", jobTypeSelect.value !== "daily");
+}
+jobTypeSelect.addEventListener("change", toggleDate);
+toggleDate();
+
+const cRegion = document.getElementById("createRegion");
+const cDistrict = document.getElementById("createDistrict");
+cRegion.addEventListener("change", async () => {
+  cDistrict.innerHTML = '<option value="">Tanlang</option>';
+  if (!cRegion.value) return;
+  const res = await fetch(`/api/districts/${cRegion.value}/`);
+  const data = await res.json();
+  data.districts.forEach(d => {
+    const opt = document.createElement("option");
+    opt.value = d.id;
+    opt.textContent = d.name;
+    cDistrict.appendChild(opt);
+  });
+});
+</script>
+{% endblock %}
