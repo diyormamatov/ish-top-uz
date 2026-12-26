@@ -77,3 +77,7 @@ LOGOUT_REDIRECT_URL = "job_list"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/login/'
