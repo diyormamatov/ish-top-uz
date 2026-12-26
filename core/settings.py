@@ -6,7 +6,7 @@ SECRET_KEY = "django-insecure-local-dev-key-change-before-production"
 
 DEBUG = True
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ['ish-top-uz.onrender.com', 'localhost', '127.0.0.1']
 
 INSTALLED_APPS = [
     "django.contrib.admin",
