@@ -1,0 +1,4 @@
+Django
+aiogram
+gunicorn
+whitenoise
