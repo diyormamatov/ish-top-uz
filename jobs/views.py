@@ -150,7 +150,7 @@ def logout_view(request):
     logout(request)
     return redirect("job_list")
 
-
+@login_required(login_url='/login/')
 def job_list(request):
     jobs = Job.objects.select_related("owner", "region", "district", "category")
 
